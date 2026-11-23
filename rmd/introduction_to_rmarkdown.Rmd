@@ -1,0 +1,89 @@
+---
+title: "INTRODUCTION TO R MARKDOWN"
+author: "Haruna Aremu"
+output: prettydoc::html_pretty
+date: "2026-11-23"
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+# Level 1
+
+## Level 2
+
+### Level 3
+
+### Level 4
+
+## YAML - YET ANOTHER MARKUP LANGUAGE
+
+This is an R Markdown document. **Markdown** is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>. <http://rmarkdown.rstudio.com>
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded **R code chunks within the document. You can embed an R code chunk like this:**
+
+```{r cars}
+summary(cars)
+```
+
+
+```{r}
+
+```
+
+
+
+## Bullet Points
+
+- bullet 1
+- bullet 2
+- bullet 3
+  - sub-bullet 1
+  - sub-bullet 2
+
+## Ordered Lists
+
+1.  item 1
+2.  item 2
+
+## Hyperlinks
+
+Click [here](http://rmarkdown.rstudio.com) to know more about R Markdown.
+
+## Plots/Images
+
+![This is an image of an anime](images/clipboard-167233851.png){width="551"}
+
+![DANIDA Teams](images/Screenshot%20(17).png)
+
+## Including Plots
+
+You can also embed plots, for example:
+
+```{r pressure, echo=FALSE}
+plot(pressure)
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
+
+
+```{r addition,  eval=FALSE}
+2 + 2
+```
+
+
+```{r message=TRUE, include=FALSE}
+2 + 2 + 5
+```
+
+
+```{r message=FALSE}
+library(tidyverse)
+```
+
+
