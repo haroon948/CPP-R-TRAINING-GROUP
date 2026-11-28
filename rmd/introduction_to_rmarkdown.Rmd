@@ -1,10 +1,10 @@
 ---
 title: "INTRODUCTION TO R MARKDOWN"
 author: "Haruna Aremu"
-output: prettydoc::html_pretty
+output: html_document
 date: "2026-11-23"
 editor_options: 
-  chunk_output_type: console
+  chunk_output_type: inline
 ---
 
 ```{r setup, include=FALSE}
@@ -65,7 +65,7 @@ Click [here](http://rmarkdown.rstudio.com) to know more about R Markdown.
 
 You can also embed plots, for example:
 
-```{r pressure, echo=FALSE}
+```{r eval=FALSE, echo=FALSE}
 plot(pressure)
 ```
 
@@ -87,3 +87,18 @@ library(tidyverse)
 ```
 
 
+```{r add}
+2 + 17
+```
+
+
+```{r test_1, message=FALSE, include=FALSE}
+
+data(women)
+
+```
+
+
+```{r}
+
+```

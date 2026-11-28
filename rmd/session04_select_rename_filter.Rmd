@@ -1,0 +1,503 @@
+---
+title: "Session 4: Selecting, Renaming, and Filtering"
+author: "Haruna Aremu"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    highlight: kate
+---
+
+## Learning objectives
+
+By the end of this session, you will be able to:
+
+1. Keep or drop columns using `select()`
+2. Select a range of columns using `:`, `!`, and `c()`
+3. Select columns by name patterns using `starts_with()`, `ends_with()`, `contains()`, and `everything()`
+4. Rename columns using `rename()` and `select()`
+5. Keep or drop rows using `filter()` with `==`, `<`, `>`, `%in%`, `&`, `|`, and `!`
+6. Find rows with missing values using `is.na()`
+
+## How to use this file
+
+This is a code-along. Each code chunk contains a comment on what to do, followed by simple exercises for you to practice with. 
+
+## Setup
+
+Make sure the file `yaounde_data.csv` is inside the `data` folder of your R project. Then run this chunk.
+
+```{r load-data}
+library(tidyverse)
+library(here)
+```
+
+### Load Data
+
+```{r}
+yaounde_1 <- read.csv(here("data/yaounde_data.csv"))
+yaounde_1
+```
+
+
+```{r}
+yaounde_2 <-  read_csv(here("data/yaounde_data.csv"))
+yaounde_2
+```
+
+
+```{r}
+# head - gives the first 6 rows of your data
+# str - shows the structure of each parameter in your data
+# summary - it gives a quick summary of numerical variables in your data
+head(yaounde_2)
+
+str(yaounde_2)
+
+summary(yaounde_2)
+```
+
+
+We will use the `|>` pipe in this session.
+
+## Selecting columns with `select()`
+
+`select()` keeps the columns you name. Here we select by name:
+
+```{r}
+colnames(yaounde_2)
+```
+
+
+```{r select-name}
+# Select the age column
+yaounde_2 |> 
+  select(age)
+```
+
+Select by position:
+
+```{r select-position}
+# Select the 3rd column by its position
+yaounde_2 |> 
+  select(3)
+```
+
+Select several columns at once:
+
+```{r select-multiple}
+# Select age, sex, and igg_result
+yaounde_2 |> 
+  select(age, sex, igg_result)
+```
+
+### Exercises: selecting columns
+
+1. Select the `weight_kg` and `height_cm` columns.
+
+```{r ex1-weight-height}
+# Select weight_kg and height_cm
+```
+
+2. Select the 16th and 22nd columns, in that order.
+
+```{r ex2-cols-16-22}
+# Select the 16th and 22nd columns, in that order
+```
+
+## Selecting ranges with `:` and `!`
+
+The colon `:` selects a range of columns. Create a smaller data frame called `yao` to practise with.
+
+```{r yao-subset}
+# Create a data frame called yao with these 8 columns:
+# age, sex, highest_education, occupation, is_smoker, is_pregnant, igg_result, igm_result
+# Then print yao
+
+yao <- yaounde_2 |> 
+  select(age, sex, highest_education, occupation, is_smoker, is_pregnant, igg_result, igm_result)
+
+yao
+```
+
+Select all columns from `age` to `occupation`:
+
+```{r select-range}
+# Select all columns from age to occupation
+yao |> 
+  select(age:occupation)
+```
+
+The exclamation mark `!` drops columns. Drop `age` only:
+
+```{r select-drop-age}
+# Drop the age column (put ! in front of the name)
+yao |> 
+  select(!age)
+
+```
+
+To drop several columns that are not next to each other, put them inside `!c()`:
+
+```{r select-drop-several}
+# Drop age, sex, and igg_result
+yao |> 
+  select(!c(age, sex, igg_result))
+```
+
+### Exercises: ranges and dropping columns
+
+3. From `yaounde`, select all columns from `symptoms` to `sequelae`.
+
+```{r ex3-symptoms-sequelae}
+# Select all columns from symptoms to sequelae in yaounde
+```
+
+4. From `yaounde`, remove all columns from `highest_education` to `consultation`.
+
+```{r ex4-remove-educ-consult}
+# Remove all columns from highest_education to consultation in yaounde
+```
+
+## Selecting by name patterns
+
+Helper functions select columns based on their names.
+
+```{r helpers-starts-ends-contains}
+# Select columns in yao that start with "is_"
+# Select columns in yao that end with "_result"
+# Select columns in yaounde that contain "_drug_"
+
+yao |> 
+  select(starts_with("is_"))
+
+yao |> 
+  select(ends_with("_result"))
+
+yao |> 
+  select(contains("_drug_"))
+```
+
+`everything()` selects all the columns that have not been chosen yet. It is useful for moving columns to the front:
+
+```{r}
+yao |> 
+  select(igg_result, age, highest_education, is_smoker, sex, is_pregnant)
+```
+
+
+```{r helpers-everything}
+# Move is_pregnant to the front of yao, then keep all the other columns
+yao |> 
+  select(is_pregnant, everything())
+```
+
+### Exercises: helper functions
+
+5. Select all columns in `yaounde` that start with "is".
+
+```{r ex5-starts-with-is}
+# Select all columns in yaounde that start with "is"
+```
+
+6. Move the columns that start with "is" to the front of `yaounde`.
+
+```{r ex6-move-is-front}
+# Move the columns that start with "is" to the front of yaounde
+```
+
+## Renaming columns with `rename()`
+
+`rename()` uses the format `new_name = old_name`:
+
+```{r rename-basic}
+# Rename age to patient_age and sex to patient_sex in yaounde
+```
+
+You can also rename while selecting:
+
+```{r rename-in-select}
+# Select age and sex from yaounde, renaming them to patient_age and patient_sex
+```
+
+Note that `rename()` keeps all the other columns. `select()` keeps only the columns you list.
+
+### Exercises: renaming
+
+7. Rename `weight_kg` to `weight` and `height_cm` to `height`.
+
+```{r ex7-rename-weight-height}
+# Rename weight_kg to weight and height_cm to height in yaounde
+```
+
+8. Select `age` and `sex` from `yaounde` and rename them to `patient_age` and `patient_sex` in one step.
+
+```{r ex8-select-rename}
+# Select age and sex from yaounde, renaming them to patient_age and patient_sex
+```
+
+## Filtering rows with `filter()`
+
+`filter()` keeps the rows that meet a condition. Use `==` to test for equality. A single `=` is used inside functions to set arguments, not to compare values.
+
+```{r filter-male}
+# Keep the rows in yao where sex equals "Male" (use ==)
+```
+
+Count the rows with `nrow()`:
+
+```{r filter-count-male}
+# Keep the Male rows in yao, then count them with nrow()
+```
+
+### Relational operators
+
+| Operator | Meaning                  |
+|:---------|:-------------------------|
+| `<`      | less than                |
+| `<=`     | less than or equal to    |
+| `>`      | greater than             |
+| `>=`     | greater than or equal to |
+| `==`     | equal to                 |
+| `!=`     | not equal to             |
+| `%in%`   | is one of                |
+
+```{r filter-operators}
+# Keep rows in yao where age is less than 6
+# Keep rows in yao where age is 70 or more
+# Keep rows in yao where highest_education is "Primary" or "Secondary" (use %in%)
+```
+
+### Exercises: filtering with one condition
+
+9. Keep the respondents who were pregnant (`is_pregnant` equal to "Yes").
+
+```{r ex9-pregnant}
+# Keep rows in yao where is_pregnant equals "Yes"
+```
+
+10. Count how many female respondents there are.
+
+```{r ex10-count-female}
+# Count the rows in yao where sex equals "Female", using nrow()
+```
+
+11. Keep the respondents who are under 18.
+
+```{r ex11-under-18}
+# Keep rows in yao where age is less than 18
+```
+
+12. Keep the respondents who live in the "Tsinga" or "Messa" neighbourhoods. Use `%in%`.
+
+```{r ex12-tsinga-messa}
+# Keep rows in yaounde where neighborhood is "Tsinga" or "Messa" (use %in%)
+```
+
+## Combining conditions with `&` and `|`
+
+Commas inside `filter()` mean "and". Using `&` makes this explicit:
+
+```{r combine-and}
+# Keep rows in yao where is_pregnant is "Yes" AND is_smoker is "Ex-smoker" (use &)
+```
+
+Use `|` for "or":
+
+```{r combine-or}
+# Keep rows in yao where is_pregnant is "Yes" OR is_smoker is "Ex-smoker" (use |)
+```
+
+### Exercises: combining conditions
+
+13. Keep only the men who tested IgG positive.
+
+```{r ex13-male-igg-positive}
+# Keep rows in yao where sex is "Male" AND igg_result is "Positive"
+```
+
+14. Keep respondents who are under 18 or whose highest education is "Primary".
+
+```{r ex14-under18-or-primary}
+# Keep rows in yao where age is less than 18 OR highest_education is "Primary"
+```
+
+## Negating conditions with `!`
+
+Wrap conditions in `!()` to drop rows. This drops respondents who are under 18 or weigh less than 30 kg:
+
+```{r negate-drop}
+# Drop rows in yao where age is less than 18 OR weight_kg is less than 30
+# (wrap the conditions in !())
+```
+
+Tip: it is easier to read `filter()` as "keep". Read `!()` as "drop the rows that match the condition inside".
+
+### Exercises: negating
+
+15. Drop the respondents who live in "Tsinga" or "Messa".
+
+```{r ex15-drop-tsinga-messa}
+# Drop rows in yaounde where neighborhood is "Tsinga" or "Messa"
+```
+
+## Missing values with `is.na()`
+
+Missing values appear as `NA`. The `==` operator does not work with `NA`, so use `is.na()`:
+
+```{r na-is-na}
+# Keep rows in yao where is_pregnant is NA (use is.na())
+```
+
+Drop rows with missing values for `is_pregnant`:
+
+```{r na-drop}
+# Drop rows in yao where is_pregnant is NA (put ! in front of is.na())
+```
+
+### Exercises: missing values
+
+16. Keep the respondents who have a missing value for `is_smoker`.
+
+```{r ex16-smoker-missing}
+# Keep rows in yao where is_smoker is NA (use is.na())
+```
+
+## Putting it together
+
+Chain `select()`, `rename()`, and `filter()` in one pipeline. Read each line as "and then". Type the code yourself, following the comments.
+
+```{r yao-putting-together}
+# Start with yao
+# Keep the female respondents aged 18 or older
+# Select age, sex, and igg_result
+# Rename age to patient_age and sex to patient_sex
+# Print the result
+```
+
+## Comprehensive exercise: Ebola case data
+
+Now practise on a different dataset. It contains 200 cases with an ID, age, sex, status, dates, and district.
+
+Save the data as a CSV file named `ebola_cases.csv` inside the `data` folder of your R project. Then run the chunk below. Note that the first column has no name and is just a row number.
+
+```{r load-ebola}
+# Load the packages `tidyverse` and `here`
+
+# Import the ebola data from the `outputs` folder and save it with the object name `ebola`
+
+```
+
+Before you start, look at the data. Use `str()` and `summary()`, then answer: how many columns are there, what type is `sex`, and how many ages are missing?
+
+```{r ebola-inspect}
+# Run str() on ebola
+
+
+# Run summary() on ebola
+```
+
+### Part A: selecting and renaming columns
+
+A1. Remove the unnamed row-number column and keep `id`, `age`, `sex`, `status`, `date_of_onset`, `date_of_sample`, and `district`. Save the result as `cases`.
+
+```{r ea1-remove-index}
+# Select id, age, sex, status, date_of_onset, date_of_sample, and district from ebola
+
+
+# Save the result as cases
+```
+
+A2. Using `cases`, select only the columns from `date_of_onset` to `date_of_sample`.
+
+```{r ea2-date-range}
+# Select the columns from date_of_onset to date_of_sample in cases
+```
+
+A3. Using `cases`, rename `age` to `patient_age`, `sex` to `patient_sex`, and `district` to `district_name`.
+
+```{r ea3-rename}
+# Rename age, sex, and district in cases to patient_age, patient_sex, and district_name
+```
+
+A4. Using `cases`, drop the `id` and `date_of_sample` columns.
+
+```{r ea4-drop}
+# Drop id and date_of_sample from cases
+```
+
+### Part B: filtering rows
+
+B1. Keep only the confirmed cases.
+
+```{r eb1-confirmed}
+# Keep the rows in cases where status is "confirmed"
+```
+
+B2. Count how many confirmed cases are in the Kailahun district.
+
+```{r eb2-count-kailahun}
+# Keep confirmed cases in Kailahun, then count them with nrow()
+```
+
+B3. Keep female cases aged 18 or older.
+
+```{r eb3-female-adults}
+# Keep rows in cases where sex is "F" AND age is 18 or more
+```
+
+B4. Keep cases from the Kenema or Bo districts. Use `%in%`.
+
+```{r eb4-kenema-bo}
+# Keep rows in cases where district is "Kenema" or "Bo" (use %in%)
+```
+
+B5. Remove the cases with a missing age.
+
+```{r eb5-drop-missing-age}
+# Drop rows in cases where age is NA (use is.na() with !)
+```
+
+B6. Keep cases that are suspected OR younger than 5.
+
+```{r eb6-suspected-or-young}
+# Keep rows in cases where status is "suspected" OR age is less than 5 (use |)
+```
+
+### Part C: putting it all together
+
+C1. Keep confirmed cases from Kailahun or Kenema, aged under 18. Show only `patient_age`, `patient_sex`, and `district_name`.
+
+```{r ec1-children-cases}
+# Start from ebola
+# Keep confirmed cases from Kailahun or Kenema, aged under 18
+# Select age, sex, and district
+# Rename age to patient_age, sex to patient_sex, and district to district_name
+```
+
+C2. Count how many cases have a missing age.
+
+```{r ec2-count-missing-age}
+# Keep rows in ebola where age is NA, then count them with nrow()
+```
+
+C3. Keep the cases that are either under 15 or over 60. Show `id`, `age`, `sex`, and `district`.
+
+```{r ec3-under15-or-over60}
+# Keep rows in ebola where age is less than 15 OR age is greater than 60 (use | and parentheses)
+# Select id, age, sex, and district
+```
+
+C4. Challenge: keep the female cases with a known age, and drop the suspected ones. Save the result as `female_confirmed` and print it.
+
+```{r ec4-challenge}
+# Start from ebola
+# Keep rows where sex is "F", age is not NA, and status is "confirmed"
+# Save the result as female_confirmed and print it
+```
+
+## Wrap-up
+
+You have now used `select()` to choose columns, `rename()` to change names, and `filter()` to choose rows. Together they are the first steps in cleaning data.
