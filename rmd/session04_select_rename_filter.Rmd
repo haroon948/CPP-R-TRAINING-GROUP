@@ -214,15 +214,45 @@ yao |>
 
 ```{r rename-basic}
 # Rename age to patient_age and sex to patient_sex in yaounde
+yaounde_2 |> 
+  rename(patient_age = age, 
+         patient_sex = sex)
+
 ```
 
 You can also rename while selecting:
 
 ```{r rename-in-select}
 # Select age and sex from yaounde, renaming them to patient_age and patient_sex
+
+yaounde_2 |> 
+  select(age, sex) |> 
+  rename(patient_sex= sex,
+         patient_age= age)
 ```
 
+
+```{r}
+yaounde_2 |> 
+  select(patient_age= age,
+         patient_sex = sex)
+```
+
+
 Note that `rename()` keeps all the other columns. `select()` keeps only the columns you list.
+
+
+```{r rename_1}
+yaounde_2 |> 
+  rename(drug_source = drugsource) 
+```
+
+
+```{r rename_2}
+yaounde_2 |> 
+  select(drug_source = drugsource)
+```
+
 
 ### Exercises: renaming
 
@@ -242,14 +272,21 @@ Note that `rename()` keeps all the other columns. `select()` keeps only the colu
 
 `filter()` keeps the rows that meet a condition. Use `==` to test for equality. A single `=` is used inside functions to set arguments, not to compare values.
 
+
 ```{r filter-male}
 # Keep the rows in yao where sex equals "Male" (use ==)
+yao |> 
+  filter(sex == "Male") 
+
 ```
 
 Count the rows with `nrow()`:
 
 ```{r filter-count-male}
 # Keep the Male rows in yao, then count them with nrow()
+yao |> 
+  filter(sex == "Male") |> 
+  nrow()
 ```
 
 ### Relational operators
@@ -268,6 +305,21 @@ Count the rows with `nrow()`:
 # Keep rows in yao where age is less than 6
 # Keep rows in yao where age is 70 or more
 # Keep rows in yao where highest_education is "Primary" or "Secondary" (use %in%)
+
+yao |> 
+  filter(age < 6) |> 
+  nrow()
+
+
+yao |> 
+  filter(age >= 70) |> 
+  nrow()
+
+yao |> 
+  filter(highest_education == "Primary" | highest_education == "Secondary")
+
+yao |> 
+  filter(highest_education %in% c("Primary", "Secondary")) |> nrow()
 ```
 
 ### Exercises: filtering with one condition
@@ -302,12 +354,16 @@ Commas inside `filter()` mean "and". Using `&` makes this explicit:
 
 ```{r combine-and}
 # Keep rows in yao where is_pregnant is "Yes" AND is_smoker is "Ex-smoker" (use &)
+yao |> 
+  filter(is_pregnant == "Yes" & is_smoker == "Ex-smoker")
 ```
 
 Use `|` for "or":
 
 ```{r combine-or}
 # Keep rows in yao where is_pregnant is "Yes" OR is_smoker is "Ex-smoker" (use |)
+yao |> 
+  filter(is_pregnant == "Yes" | is_smoker == "Ex-smoker")
 ```
 
 ### Exercises: combining conditions
@@ -331,6 +387,8 @@ Wrap conditions in `!()` to drop rows. This drops respondents who are under 18 o
 ```{r negate-drop}
 # Drop rows in yao where age is less than 18 OR weight_kg is less than 30
 # (wrap the conditions in !())
+yaounde_2 |> 
+  filter(!(age < 18 | weight_kg <30))
 ```
 
 Tip: it is easier to read `filter()` as "keep". Read `!()` as "drop the rows that match the condition inside".
@@ -341,6 +399,12 @@ Tip: it is easier to read `filter()` as "keep". Read `!()` as "drop the rows tha
 
 ```{r ex15-drop-tsinga-messa}
 # Drop rows in yaounde where neighborhood is "Tsinga" or "Messa"
+yaounde_2 |> 
+  filter(!(neighborhood == "Tsinga" | neighborhood == "Messa"))
+
+
+yaounde_2 |> 
+  filter(!(neighborhood %in% c("Tsinga", "Messa")))
 ```
 
 ## Missing values with `is.na()`
@@ -349,12 +413,16 @@ Missing values appear as `NA`. The `==` operator does not work with `NA`, so use
 
 ```{r na-is-na}
 # Keep rows in yao where is_pregnant is NA (use is.na())
+yao |> 
+  filter(is.na(is_pregnant))
 ```
 
 Drop rows with missing values for `is_pregnant`:
 
 ```{r na-drop}
 # Drop rows in yao where is_pregnant is NA (put ! in front of is.na())
+yao |> 
+  filter(!is.na(is_pregnant))
 ```
 
 ### Exercises: missing values
@@ -375,6 +443,11 @@ Chain `select()`, `rename()`, and `filter()` in one pipeline. Read each line as 
 # Select age, sex, and igg_result
 # Rename age to patient_age and sex to patient_sex
 # Print the result
+
+yao |> 
+  filter(sex == "Female" & age >= 18) |> 
+  select(age, sex, igg_result) |> 
+  rename(patient_age = age, patient_sex = sex)
 ```
 
 ## Comprehensive exercise: Ebola case data

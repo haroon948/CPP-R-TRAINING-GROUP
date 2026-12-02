@@ -1,0 +1,246 @@
+---
+title: "Session 6: Mutating Variables"
+author: "Haruna Aremu"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    highlight: kate
+editor_options: 
+  chunk_output_type: console
+---
+
+## Learning objectives
+
+By the end of this session, you will be able to:
+
+1. Use `mutate()` to create new variables
+2. Use `mutate()` to modify existing variables
+3. Create numeric, character, and Boolean (TRUE/FALSE) variables
+4. Create a row index using `row_number()` or `1:n()`
+5. Calculate a formula, such as BMI, inside `mutate()`
+6. Change a variable's type using `as.integer()`, `as.factor()`, and `as.character()`
+
+## Packages and data
+
+Make sure these two files are in the `data` folder of your R project:
+- `yaounde_data.csv`
+- `ebola_cases.csv`
+
+```{r load-packages}
+library(tidyverse)
+library(here)
+library(janitor)
+```
+
+```{r load-yaounde}
+# Load the `yaounde.csc` from your data folder as yaounde
+```
+
+```{r load-ebola}
+# Load the `ebola_data.csv` from your outputs folder as ebola
+```
+
+## Introducing `mutate()`
+
+`mutate()` adds a new column to a data frame, or changes an existing one. The general pattern is:
+
+`data |> mutate(new_column_name = what_it_contains)`
+
+Start with a small data frame that has only height, so the output is easy to read:
+
+```{r yao-height}
+# Select height_cm from yaounde and save the result as yao_height
+# Print yao_height
+yao_height <- yaounde |> select(height_cm)
+```
+
+## Creating a new variable
+
+Create a new column called `height_meters` by dividing `height_cm` by 100:
+
+```{r new-height-meters}
+# In yao_height, use mutate() to create height_meters = height_cm divided by 100
+yao_height |> 
+  mutate(height_meters = height_cm/100)
+```
+
+### Exercises: creating a new variable
+
+1. From `yaounde`, select `weight_kg` and create `weight_grams`. One kilogram is 1000 grams.
+
+```{r ex1-weight-grams}
+# Select weight_kg from yaounde
+# Use mutate() to create weight_grams = weight_kg multiplied by 1000
+```
+
+2. From `yaounde`, select `age` and create `is_adult`, which is TRUE for respondents aged 18 or more and FALSE otherwise.
+
+```{r ex2-is-adult}
+# Select age from yaounde
+# Use mutate() to create is_adult = age greater than or equal to 18
+select(yaounde, age) |> mutate(is_adult = age >= 18)
+```
+
+## Modifying an existing variable
+
+Imagine the height equipment was 5 cm too small for every respondent. You can correct this by changing the existing `height_cm` column, rather than creating a new one:
+
+```{r fix-height}
+# In yao_height, use mutate() to overwrite height_cm by adding 5 to it
+```
+
+Note that the column name stays the same. Writing a name that already exists replaces the old values.
+
+### Exercises: modifying a variable
+
+3. From `ebola`, use `mutate()` to change the `sex` column so that its values are in lowercase. Use `tolower()`.
+
+```{r ex3-lowercase-sex}
+# In ebola, use mutate() to overwrite sex with tolower(sex)
+
+```
+
+4. From `yaounde`, select `weight_kg` and overwrite it with the weight rounded to the nearest whole number. Use `round()`.
+
+```{r ex4-round-weight}
+# Select weight_kg from yaounde
+# Use mutate() to overwrite weight_kg with round(weight_kg)
+```
+
+## Creating a row index
+
+Sometimes you need a column that numbers each row. Use `mutate()` with `row_number()`:
+
+```{r row-index}
+# In yao_height, use mutate() to create row_id = row_number()
+
+```
+
+`1:n()` also works. `n()` returns the number of rows in the data frame, so `1:n()` gives the numbers 1 to the total number of rows:
+
+```{r row-index-n}
+# In yao_height, use mutate() to create row_id2 = 1:n()
+```
+
+### Exercises: row index
+
+5. Add a column called `respondent_id` to `yaounde` that contains the row number for each respondent. Then select `respondent_id`, `age`, and `sex` to check the result.
+
+```{r ex5-respondent-id}
+# Use mutate() to add respondent_id = row_number() to yaounde
+# Then select respondent_id, age, and sex
+```
+
+## Creating a Boolean variable
+
+A Boolean variable is TRUE or FALSE. Comparisons such as `==`, `<`, and `>=` create Boolean variables.
+
+```{r boolean-child}
+# Select age from yaounde
+# Use mutate() to create is_child = age less than or equal to 18
+```
+
+Count the children with `tabyl()`:
+
+```{r tabyl-child}
+# Use mutate() to create is_child = age less than or equal to 18 on yaounde
+# Then pipe into tabyl(is_child)
+```
+
+### Exercises: Boolean variables
+
+6. From `yaounde`, create `is_current_smoker`, which is TRUE when `is_smoker` equals "Yes". Then count the results with `tabyl()`.
+
+```{r ex6-current-smoker}
+# Use mutate() to create is_current_smoker = is_smoker equals "Yes" on yaounde
+# Then pipe into tabyl(is_current_smoker)
+```
+
+7. From `ebola`, create `is_male`, which is TRUE when `sex` equals "M".
+
+```{r ex7-is-male}
+# Use mutate() to create is_male = sex equals "M" on ebola
+```
+
+## Creating a variable with a formula
+
+Body mass index (BMI) is a common health indicator. It is weight in kilograms divided by height in metres squared:
+
+BMI = weight (kg) / height (m)^2
+
+Build it in two steps. First create the height in metres, then use it in the formula:
+
+```{r bmi-steps}
+# Select weight_kg and height_cm from yaounde
+# Use mutate() to create height_m = height_cm divided by 100
+# Use mutate() again to create bmi = weight_kg divided by height_m squared
+```
+
+Save the result as `yao_bmi` so you can use it later:
+
+```{r save-yao-bmi}
+# Save the result from the BMI steps as yao_bmi
+# Print yao_bmi
+```
+
+### Exercises: formulas
+
+8. Using `yao_bmi`, check the BMI values by printing the first six rows with `head()`.
+
+```{r ex8-check-bmi}
+# Use head() on yao_bmi
+```
+
+## Changing a variable's type
+
+Sometimes a variable has the wrong type. Use these functions inside `mutate()`:
+
+- `as.integer()` converts to whole numbers
+- `as.factor()` converts to a category
+- `as.character()` converts to text
+
+```{r as-integer-demo}
+# Select age from ebola
+# Use mutate() to create age_integer = as.integer(age)
+# Compare age and age_integer
+```
+
+Note that `as.integer()` truncates the number. A value of 1.8 becomes 1. It does not round.
+
+### Exercises: changing type
+
+9. In `yaounde`, create `sex_factor` by converting `sex` to a factor with `as.factor()`. Then count the categories with `tabyl()`.
+
+```{r ex9-sex-factor}
+# Use mutate() to create sex_factor = as.factor(sex) on yaounde
+# Then pipe into tabyl(sex_factor)
+```
+
+10. In `ebola`, convert `age` to an integer with `as.integer()`, and save it in a new column called `age_whole`.
+
+```{r ex10-age-whole}
+# Use mutate() to create age_whole = as.integer(age) on ebola
+```
+
+## Putting it together
+
+Combine several `mutate()` steps in one pipeline. Start with `ebola`, then:
+
+- Create `is_male`
+- Create `age_whole` as an integer
+- Keep only the columns `id`, `sex`, `is_male`, `age`, and `age_whole`
+
+```{r putting-together}
+# Start with ebola
+# Use mutate() to create is_male = sex equals "M"
+# Use mutate() to create age_whole = as.integer(age)
+# Select id, sex, is_male, age, and age_whole
+# Print the result
+```
+
+## Wrap-up
+
+You have used `mutate()` to create new columns, change existing ones, add a row index, make Boolean variables, calculate a formula, and change variable types. In the next session, we will use these ideas to create variables based on conditions.
