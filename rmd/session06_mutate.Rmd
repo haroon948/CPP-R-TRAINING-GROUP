@@ -29,18 +29,20 @@ Make sure these two files are in the `data` folder of your R project:
 - `yaounde_data.csv`
 - `ebola_cases.csv`
 
-```{r load-packages}
+```{r load-packages, message=FALSE}
 library(tidyverse)
 library(here)
 library(janitor)
 ```
 
 ```{r load-yaounde}
-# Load the `yaounde.csc` from your data folder as yaounde
+# Load the `yaounde.csv` from your data folder as yaounde
+yaounde <- read_csv(here("data/yaounde_data.csv"))
 ```
 
 ```{r load-ebola}
 # Load the `ebola_data.csv` from your outputs folder as ebola
+ebola <- read_csv(here("outputs/ebola_data.csv"))
 ```
 
 ## Introducing `mutate()`
@@ -54,7 +56,9 @@ Start with a small data frame that has only height, so the output is easy to rea
 ```{r yao-height}
 # Select height_cm from yaounde and save the result as yao_height
 # Print yao_height
-yao_height <- yaounde |> select(height_cm)
+yao_height <- yaounde |> 
+  select(height_cm)
+yao_height
 ```
 
 ## Creating a new variable
@@ -63,6 +67,7 @@ Create a new column called `height_meters` by dividing `height_cm` by 100:
 
 ```{r new-height-meters}
 # In yao_height, use mutate() to create height_meters = height_cm divided by 100
+
 yao_height |> 
   mutate(height_meters = height_cm/100)
 ```
@@ -74,6 +79,10 @@ yao_height |>
 ```{r ex1-weight-grams}
 # Select weight_kg from yaounde
 # Use mutate() to create weight_grams = weight_kg multiplied by 1000
+
+yaounde |> 
+  select(weight_kg) |> 
+  mutate(weight_grams = weight_kg * 1000)
 ```
 
 2. From `yaounde`, select `age` and create `is_adult`, which is TRUE for respondents aged 18 or more and FALSE otherwise.
@@ -81,7 +90,9 @@ yao_height |>
 ```{r ex2-is-adult}
 # Select age from yaounde
 # Use mutate() to create is_adult = age greater than or equal to 18
-select(yaounde, age) |> mutate(is_adult = age >= 18)
+yaounde |> 
+  select(age) |> 
+  mutate(is_adult = age >=18)
 ```
 
 ## Modifying an existing variable
@@ -90,6 +101,8 @@ Imagine the height equipment was 5 cm too small for every respondent. You can co
 
 ```{r fix-height}
 # In yao_height, use mutate() to overwrite height_cm by adding 5 to it
+yao_height <- yao_height |> 
+  mutate(height_cm = height_cm + 5)
 ```
 
 Note that the column name stays the same. Writing a name that already exists replaces the old values.
@@ -116,6 +129,9 @@ Sometimes you need a column that numbers each row. Use `mutate()` with `row_numb
 
 ```{r row-index}
 # In yao_height, use mutate() to create row_id = row_number()
+yao_height |> 
+  mutate(row_id = row_number()) |> 
+  select(row_id, height_cm)
 
 ```
 
@@ -123,6 +139,9 @@ Sometimes you need a column that numbers each row. Use `mutate()` with `row_numb
 
 ```{r row-index-n}
 # In yao_height, use mutate() to create row_id2 = 1:n()
+yao_height |> 
+  mutate(row_id2 = 1:n()) |> 
+  select(row_id2, height_cm)
 ```
 
 ### Exercises: row index
@@ -141,13 +160,31 @@ A Boolean variable is TRUE or FALSE. Comparisons such as `==`, `<`, and `>=` cre
 ```{r boolean-child}
 # Select age from yaounde
 # Use mutate() to create is_child = age less than or equal to 18
+yaounde |> 
+  select(age) |> 
+  mutate(is_child = age<=18)
 ```
+
+```{r}
+maruf |> 
+  rename(variety = VAR,
+         salt = SALT, replicate = REP, yield = YIELD) 
+
+maruf |> 
+  clean_names() 
+```
+
 
 Count the children with `tabyl()`:
 
 ```{r tabyl-child}
 # Use mutate() to create is_child = age less than or equal to 18 on yaounde
 # Then pipe into tabyl(is_child)
+
+yaounde |> 
+  select(age) |> 
+  mutate(is_child = age<=18) |> 
+  tabyl(is_child)
 ```
 
 ### Exercises: Boolean variables
@@ -177,6 +214,13 @@ Build it in two steps. First create the height in metres, then use it in the for
 # Select weight_kg and height_cm from yaounde
 # Use mutate() to create height_m = height_cm divided by 100
 # Use mutate() again to create bmi = weight_kg divided by height_m squared
+
+yaounde |> 
+  select(weight_kg, height_cm) |> 
+  mutate(height_m = height_cm/100,
+         height_m2 = height_m ^2,
+         bmi = weight_kg/height_m2) |> 
+  select(weight_kg, height_m2, bmi)
 ```
 
 Save the result as `yao_bmi` so you can use it later:
@@ -184,6 +228,16 @@ Save the result as `yao_bmi` so you can use it later:
 ```{r save-yao-bmi}
 # Save the result from the BMI steps as yao_bmi
 # Print yao_bmi
+
+yao_bmi <- 
+yaounde |> 
+  select(weight_kg, height_cm) |> 
+  mutate(height_m = height_cm/100,
+         height_m2 = height_m ^2,
+         bmi = weight_kg/height_m2) |> 
+  select(weight_kg, height_m2, bmi)
+
+yao_bmi
 ```
 
 ### Exercises: formulas
@@ -206,6 +260,11 @@ Sometimes a variable has the wrong type. Use these functions inside `mutate()`:
 # Select age from ebola
 # Use mutate() to create age_integer = as.integer(age)
 # Compare age and age_integer
+
+ebola |> 
+  select(age) |> 
+  mutate(age_integer = as.integer(age))
+
 ```
 
 Note that `as.integer()` truncates the number. A value of 1.8 becomes 1. It does not round.

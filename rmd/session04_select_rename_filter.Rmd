@@ -458,18 +458,22 @@ Save the data as a CSV file named `ebola_cases.csv` inside the `data` folder of 
 
 ```{r load-ebola}
 # Load the packages `tidyverse` and `here`
+library(tidyverse)
+library(here)
 
 # Import the ebola data from the `outputs` folder and save it with the object name `ebola`
-
+ebola <- read_csv(here("outputs/ebola_data.csv"))
+ebola
 ```
 
 Before you start, look at the data. Use `str()` and `summary()`, then answer: how many columns are there, what type is `sex`, and how many ages are missing?
 
 ```{r ebola-inspect}
 # Run str() on ebola
-
+str(ebola)
 
 # Run summary() on ebola
+summary(ebola)
 ```
 
 ### Part A: selecting and renaming columns
@@ -478,27 +482,47 @@ A1. Remove the unnamed row-number column and keep `id`, `age`, `sex`, `status`, 
 
 ```{r ea1-remove-index}
 # Select id, age, sex, status, date_of_onset, date_of_sample, and district from ebola
+ebola |> 
+  select(!1)
 
+ebola |> 
+  select(id:district)
+
+ebola |> 
+  select(id, age, sex, status)
 
 # Save the result as cases
+cases <- ebola |> 
+  select(!1)
 ```
 
 A2. Using `cases`, select only the columns from `date_of_onset` to `date_of_sample`.
 
 ```{r ea2-date-range}
 # Select the columns from date_of_onset to date_of_sample in cases
+sample_dates <- cases |> 
+  select(date_of_onset:date_of_sample)
 ```
 
 A3. Using `cases`, rename `age` to `patient_age`, `sex` to `patient_sex`, and `district` to `district_name`.
 
 ```{r ea3-rename}
 # Rename age, sex, and district in cases to patient_age, patient_sex, and district_name
+cases <- cases |> 
+  rename(patient_sex=sex,
+         patient_age=age,
+         district_name=district)
 ```
 
 A4. Using `cases`, drop the `id` and `date_of_sample` columns.
 
 ```{r ea4-drop}
 # Drop id and date_of_sample from cases
+cases |> 
+  select(!c(id, date_of_sample))
+
+cases |> 
+  select(!("id" | "date_of_sample" | "status"))
 ```
 
 ### Part B: filtering rows
@@ -507,36 +531,50 @@ B1. Keep only the confirmed cases.
 
 ```{r eb1-confirmed}
 # Keep the rows in cases where status is "confirmed"
+cases |> 
+  filter(status == "confirmed")
 ```
 
 B2. Count how many confirmed cases are in the Kailahun district.
 
 ```{r eb2-count-kailahun}
 # Keep confirmed cases in Kailahun, then count them with nrow()
+cases |> 
+  filter(district_name == "Kailahun" & status == "confirmed") |> 
+  nrow()
 ```
 
 B3. Keep female cases aged 18 or older.
 
 ```{r eb3-female-adults}
 # Keep rows in cases where sex is "F" AND age is 18 or more
+cases |> 
+  filter(patient_sex == "F" & patient_age >=18)
 ```
 
 B4. Keep cases from the Kenema or Bo districts. Use `%in%`.
 
 ```{r eb4-kenema-bo}
 # Keep rows in cases where district is "Kenema" or "Bo" (use %in%)
+cases |> 
+  filter(district_name %in% c("Kenema", "Bo")) 
 ```
 
 B5. Remove the cases with a missing age.
 
 ```{r eb5-drop-missing-age}
 # Drop rows in cases where age is NA (use is.na() with !)
+cases |> 
+  filter(!is.na(patient_age))
 ```
 
 B6. Keep cases that are suspected OR younger than 5.
 
 ```{r eb6-suspected-or-young}
 # Keep rows in cases where status is "suspected" OR age is less than 5 (use |)
+
+cases |> 
+  filter(status == "suspected" | patient_age <5)
 ```
 
 ### Part C: putting it all together
@@ -548,12 +586,20 @@ C1. Keep confirmed cases from Kailahun or Kenema, aged under 18. Show only `pati
 # Keep confirmed cases from Kailahun or Kenema, aged under 18
 # Select age, sex, and district
 # Rename age to patient_age, sex to patient_sex, and district to district_name
+
+ebola |> 
+  filter(district %in% c("Kailahun", "Kenema") & age <18 & status == "confirmed") |> 
+  select(age, sex, district) |> 
+  rename(patient_age = age, patient_sex=sex, district_name=district)
 ```
 
 C2. Count how many cases have a missing age.
 
 ```{r ec2-count-missing-age}
 # Keep rows in ebola where age is NA, then count them with nrow()
+ebola |> 
+  filter(is.na(age)) |> 
+  nrow()
 ```
 
 C3. Keep the cases that are either under 15 or over 60. Show `id`, `age`, `sex`, and `district`.
@@ -561,6 +607,10 @@ C3. Keep the cases that are either under 15 or over 60. Show `id`, `age`, `sex`,
 ```{r ec3-under15-or-over60}
 # Keep rows in ebola where age is less than 15 OR age is greater than 60 (use | and parentheses)
 # Select id, age, sex, and district
+
+ebola |> 
+  filter(age < 15 | age >60) |> 
+  select(id:sex,district)
 ```
 
 C4. Challenge: keep the female cases with a known age, and drop the suspected ones. Save the result as `female_confirmed` and print it.
@@ -569,6 +619,9 @@ C4. Challenge: keep the female cases with a known age, and drop the suspected on
 # Start from ebola
 # Keep rows where sex is "F", age is not NA, and status is "confirmed"
 # Save the result as female_confirmed and print it
+female_confirmed <- ebola |> 
+  filter(sex== "F" & !is.na(age) & status != "suspected")
+female_confirmed
 ```
 
 ## Wrap-up

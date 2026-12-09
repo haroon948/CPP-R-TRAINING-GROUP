@@ -1,0 +1,544 @@
+---
+title: "Session 7: Grouped Summaries and Grouped Operations"
+author: "Haruna Aremu"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    highlight: kate
+editor_options: 
+  chunk_output_type: console
+---
+
+## Learning objectives
+
+By the end of this session, you will be able to:
+
+1. Use `summarise()` to calculate summary statistics
+2. Use `group_by()` to group data by one or more variables
+3. Explain why and how to `ungroup()` a grouped data frame
+4. Use `n()` with `group_by()` and `summarise()` to count rows per group
+5. Use `sum()` with a condition to count rows that meet that condition
+6. Use `count()` to count rows per group
+7. Use `filter()` to keep the highest or lowest value within each group
+
+## How to use this file
+
+Make sure these two files are in the `data` folder of your R project:
+- `yaounde_data.csv`
+- `ebola_cases.csv`
+
+## Packages and data
+
+```{r load-packages, message = FALSE}
+library(tidyverse)
+library(here)
+library(janitor)
+```
+
+```{r load-yaounde, message = FALSE}
+# Import yaounde_data.csv from the data folder
+# Name the dataset yaounde
+# Create yao by selecting these columns from yaounde:
+# age, age_category_3, sex, weight_kg, height_cm, neighborhood, is_smoker, is_pregnant, occupation, treatment_combinations, symptoms, n_days_miss_work, n_bedridden_days, highest_education, igg_result
+# Print yao
+
+yaounde <- read_csv(here("data/yaounde_data.csv"))
+head(yaounde)
+
+yao <- yaounde |> 
+  select(age, age_category_3, sex, weight_kg, height_cm, neighborhood, is_smoker, is_pregnant, occupation, treatment_combinations, symptoms, n_days_miss_work, n_bedridden_days, highest_education, igg_result)
+
+head(yao)
+```
+
+```{r load-ebola, message = FALSE}
+# Import ebola_cases.csv from the data folder
+# Use Import Dataset, then From Text (readr), in the Environment pane
+# Name the dataset ebola
+# Print ebola
+ebola <- read_csv(here("outputs/ebola_data.csv"))
+head(ebola)
+```
+
+# Part 1: Grouped summaries
+
+## Summary statistics with `summarise()`
+
+Start by pulling out the age column as a vector and looking at the first few values:
+
+```{r age-vector}
+# Save the age column of yao as yao_age
+# Use head() to look at the first 10 values of yao_age
+yao_age <- yao$age
+```
+
+Pass the vector into `mean()`:
+
+```{r mean-vector}
+# Use mean() on yao_age
+mean(yao_age)
+```
+
+Now do the same thing inside `summarise()`, which returns a data frame:
+
+```{r summarise-mean}
+# Start with yao
+# Use summarise() to create mean_age = mean(age)
+yao |> 
+  summarise(mean_age = mean(age))
+```
+
+Calculate several statistics at once:
+
+```{r summarise-multiple}
+# Start with yao
+# Use summarise() to create mean_age = mean(age) and median_age = median(age)
+
+yao |> 
+  summarise(mean_age = mean(age),
+            meidan_age = median(age),
+            mean_height = mean(height_cm))
+```
+
+## Grouped summaries with `group_by()`
+
+Group by sex, so R calculates the summary separately for each group:
+
+```{r group-by-sex}
+# Start with yao
+# Group by sex
+# Print the result. Look at the header, which says Groups: sex
+yao |> 
+  group_by(sex)
+```
+
+Now summarise each group:
+
+```{r group-summary-sex}
+# Start with yao
+# Group by sex
+# Use summarise() to create mean_age = mean(age) and median_age = median(age)
+yao |> 
+  group_by(sex) |> 
+  summarise(mean_age = mean(age),
+            median_age = median(age),
+            mean_height = mean(height_cm))
+```
+
+Group by neighborhood and calculate several statistics for weight:
+
+```{r group-summary-neighborhood}
+# Start with yao
+# Group by neighborhood
+# Use summarise() to create min_weight, max_weight, median_weight, and mean_weight from weight_kg
+yao |> 
+  group_by(neighborhood) |> 
+  summarise(mean_weight = mean(weight_kg, na.rm = TRUE),
+            min_weight = min(weight_kg),
+            max_weight = max(weight_kg),
+            median_weight = median(weight_kg))
+```
+
+### Exercises: summaries
+
+1. Using `ebola`, calculate the mean, median, and standard deviation of `age`. Use `na.rm = TRUE` because some ages are missing.
+
+```{r ex1-ebola-age-summary}
+# Start with ebola
+# Use summarise() to create mean_age, median_age, and sd_age from age
+# Use na.rm = TRUE in each function
+```
+
+2. Using `yao`, calculate the minimum and maximum `height_cm` for each sex.
+
+```{r ex2-height-by-sex}
+# Start with yao
+# Group by sex
+# Use summarise() to create min_height_cm and max_height_cm from height_cm
+```
+
+## Summing values within groups
+
+The variable `n_days_miss_work` records the number of days respondents missed work. Add up the days for each sex. Use `na.rm = TRUE` so missing values are ignored:
+
+```{r sum-days-missed}
+# Start with yao
+# Group by sex
+# Use summarise() to create total_days_missed = sum(n_days_miss_work, na.rm = TRUE)
+
+yao |> 
+  group_by(sex) |> 
+  summarise(total_days_missed = sum(n_days_miss_work, na.rm = TRUE))
+```
+
+## Ungrouping
+
+Grouping stays on the data frame after `summarise()` is used with two or more grouping variables. Look at the header of the output:
+
+```{r grouped-two-variables}
+# Start with yao
+# Group by sex and neighborhood
+# Use summarise() to create mean_age = mean(age)
+# Look at the header. It should still show a group
+yao |> 
+  group_by(sex, neighborhood) |> 
+  summarise(mean_age = mean(age))
+```
+
+Now try to select `mean_age` from the same pipeline. The output is not what you expect:
+
+```{r select-while-grouped}
+# Start with yao
+# Group by sex and neighborhood
+# Use summarise() to create mean_age = mean(age)
+# Select mean_age
+yao |> 
+  group_by(sex, neighborhood) |> 
+  summarise(mean_age = mean(age)) |> 
+  select(mean_age)
+```
+
+Add `ungroup()` before selecting, and try again:
+
+```{r ungroup-then-select}
+# Start with yao
+# Group by sex and neighborhood
+# Use summarise() to create mean_age = mean(age)
+# Use ungroup()
+# Select mean_age
+yao |> 
+  group_by(sex, neighborhood) |> 
+  summarise(mean_age = mean(age)) |> 
+  ungroup() |> 
+  select(mean_age)
+```
+
+## Counting rows with `n()`
+
+`n()` counts the rows in each group. Count the number of respondents in each neighborhood:
+
+```{r count-with-n}
+# Start with yao
+# Group by neighborhood
+# Use summarise() to create n_neighborhood = n()
+yao |> 
+  group_by(neighborhood) |> 
+  summarise(n_people = n())
+```
+
+Add a mean at the same time:
+
+```{r count-and-mean}
+# Start with yao
+# Group by neighborhood
+# Use summarise() to create total = n() and mean_age = mean(age)
+yao |> 
+  group_by(neighborhood) |> 
+  summarise(mean_age = mean(age),
+            n_people = n(),
+            max_age = max(age),
+            total_age = sum(age))
+```
+
+### Exercises: counting with `n()`
+
+3. Using `ebola`, count the number of cases in each district. Save the result as `cases_by_district`.
+
+```{r ex3-cases-by-district}
+# Start with ebola
+# Group by district
+# Use summarise() to create n_cases = n()
+# Save the result as cases_by_district
+cases_by_district <- ebola |> 
+  group_by(district) |> 
+  summarise(n_cases = n())
+```
+
+4. Using `ebola`, count the cases in each district and calculate the mean age of cases in each district.
+
+```{r ex4-count-and-mean-age}
+# Start with ebola
+# Group by district
+# Use summarise() to create n_cases = n() and mean_age = mean(age, na.rm = TRUE)
+ebola |> 
+  group_by(district) |> 
+  summarise(n_cases = n(),
+            mean_age = mean(age, na.rm = T))
+```
+
+## Counting rows that meet a condition
+
+Put a condition inside `sum()`. R treats each TRUE as 1 and each FALSE as 0, so `sum()` counts the TRUE values.
+
+Count the respondents under 18 in each neighborhood:
+
+```{r count-under-18}
+# Start with yao
+# Group by neighborhood
+# Use summarise() to create count_under_18 = sum(age < 18)
+
+yao |> 
+  group_by(neighborhood) |> 
+  summarise(count_under_18 = sum(age < 18))
+```
+
+```{r}
+yao |> 
+  group_by(neighborhood,sex) |> 
+  summarise(count_under_18 = sum(age < 18)) |> 
+  ungroup()
+```
+
+
+Count the respondents with a doctorate in each neighborhood:
+
+```{r count-doctorates}
+# Start with yao
+# Group by neighborhood
+# Use summarise() to create count_doctorates = sum(highest_education == "Doctorate")
+yao |> 
+  group_by(neighborhood) |> 
+  summarise(n_doctorate = sum(highest_education == "Doctorate"))
+
+yao |> 
+  group_by(sex) |> 
+  summarise(n_doctorate = sum(highest_education == "Doctorate"))
+```
+
+Count respondents with no recorded treatment. These are the `NA` values in `treatment_combinations`:
+
+```{r count-no-treatment}
+# Start with yao
+# Group by neighborhood
+# Use summarise() to create unknown_treatment = sum(is.na(treatment_combinations))
+
+yao |> 
+  group_by(neighborhood) |> 
+  summarise(unknown_treatment = sum(is.na(treatment_combinations)))
+
+```
+
+### Exercises: counting with conditions
+
+5. Using `ebola`, count the confirmed cases in each district. Use `sum()` with a condition on `status`.
+
+```{r ex5-confirmed-by-district}
+# Start with ebola
+# Group by district
+# Use summarise() to create n_confirmed = sum(status == "confirmed")
+```
+
+6. Using `ebola`, count the cases with a missing age in each district.
+
+```{r ex6-missing-age-by-district}
+# Start with ebola
+# Group by district
+# Use summarise() to create n_missing_age = sum(is.na(age))
+```
+
+## Counting with `count()`
+
+`count()` does the same job as `group_by()`, `summarise()`, and `n()` in one line. Count the occupations in `yao`:
+
+```{r count-occupation}
+# Start with yao
+# Use count() on occupation
+yao |> 
+  count(occupation)
+
+yao |> 
+  group_by(occupation) |> 
+  summarise(n = n())
+
+count(yao, occupation)
+```
+
+This gives the same result as:
+
+```{r count-occupation-long}
+# Start with yao
+# Group by occupation
+# Use summarise() to create n = n()
+
+yao |> 
+  group_by(occupation) |> 
+  summarise(n = n())
+```
+
+Count by two variables:
+
+```{r count-sex-occupation}
+# Start with yao
+# Use count() on sex and occupation
+count(yao, sex, occupation)
+```
+
+### Exercises: count()
+
+7. Using `ebola`, count the cases by `district` and `status` in one line.
+
+```{r ex7-count-district-status}
+# Start with ebola
+# Use count() on district and status
+```
+
+8. Using `yao`, count the respondents by `age_category_3` and `igg_result`.
+
+```{r ex8-count-age-igg}
+# Start with yao
+# Use count() on age_category_3 and igg_result
+```
+
+## Including missing combinations
+
+When you group by two variables, R only creates rows for combinations that exist in the data. To see the missing combinations, convert the grouping variables to factors and use `.drop = FALSE`.
+
+First, make an artificial example by removing male children from `yao`:
+
+```{r remove-male-children}
+# Start with yao
+# Keep the rows where NOT (sex is "Male" AND age is less than 18)
+# Save the result as yao_no_male_children
+
+yao_no_male_children <- yao |> 
+  filter(!(sex == "Male" & age < 18))
+```
+
+Group by `age_category_3` and `sex`. Notice that the combination of male children is missing:
+
+```{r missing-combo-default}
+# Start with yao_no_male_children
+# Group by age_category_3 and sex
+# Use summarise() to create number_of_individuals = n()
+
+yao_no_male_children |> 
+  group_by(age_category_3, sex) |> 
+  summarise(number_of_individuals = n())
+
+count(yao_no_male_children, age_category_3, sex)
+```
+
+Now convert the variables to factors and use `.drop = FALSE`:
+
+```{r missing-combo-factors}
+# Start with yao_no_male_children
+# Use mutate() to convert age_category_3 and sex to factors with as.factor()
+# Group by age_category_3, sex, and use .drop = FALSE
+# Use summarise() to create count = n()
+yao_no_male_children |> 
+  mutate(age_category_3 = as.factor(age_category_3),
+         sex = as.factor(sex)) |> 
+  group_by(age_category_3, sex, .drop = FALSE) |> 
+  summarise(count = n())
+```
+
+The same result can be obtained with `count()`:
+
+```{r missing-combo-count}
+# Start with yao_no_male_children
+# Convert age_category_3 and sex to factors with as.factor()
+# Use count() on age_category_3 and sex, with .drop = FALSE
+yao_no_male_children |> 
+  mutate(age_category_3 = as.factor(age_category_3),
+         sex = as.factor(sex)) |> 
+  count(age_category_3, sex, .drop = FALSE)
+```
+
+### Exercises: missing combinations
+
+9. Using `ebola`, count the cases for every combination of `district` and `sex`. Include combinations that do not exist in the data by converting both variables to factors and using `.drop = FALSE`.
+
+```{r ex9-all-combinations}
+# Start with ebola
+# Convert district and sex to factors with as.factor()
+# Count the cases by district and sex, using .drop = FALSE
+```
+
+10. Challenge: using `ebola`, calculate the median age for every combination of `district`, `status`, and `sex`. Convert the three variables to factors, include missing combinations, and remove missing ages.
+
+```{r ex10-median-age-combinations}
+# Start with ebola
+# Convert district, status, and sex to factors with as.factor()
+# Group by district, status, and sex, with .drop = FALSE
+# Use summarise() to create median_age = median(age, na.rm = TRUE)
+```
+
+# Part 2: Filtering by group
+
+## Filtering by group
+
+`filter()` applied to grouped data runs separately in each group.
+
+Without grouping, this keeps the single heaviest person in the data:
+
+```{r filter-heaviest-overall}
+# Start with yao
+# Select sex and weight_kg
+# Keep rows where weight_kg equals the maximum weight_kg
+yao |> 
+  select(sex, weight_kg) |> 
+  filter(weight_kg == max(weight_kg))
+```
+
+Group by sex, so the heaviest woman and the heaviest man are kept:
+
+```{r filter-heaviest-by-sex}
+# Start with yao
+# Select sex and weight_kg
+# Group by sex
+# Keep rows where weight_kg equals the maximum weight_kg
+yao |> 
+  select(sex, weight_kg) |> 
+  group_by(sex) |> 
+  filter(weight_kg == max(weight_kg))
+```
+
+Group by two variables to get the heaviest person in each sex and age category:
+
+```{r filter-nested}
+# Start with yao
+# Group by sex and age_category
+# Keep rows where weight_kg equals the maximum weight_kg
+yao |> 
+  group_by(sex, age_category_3) |> 
+  filter(weight_kg == max(weight_kg)) |> 
+  ungroup() |> 
+  select(sex, age_category_3, weight_kg) |> 
+  arrange(sex, desc(age_category_3))
+```
+
+Missing values can cause problems. In `ebola`, some ages are `NA`, so `max(age)` returns `NA`. Use `na.rm = TRUE`:
+
+```{r filter-oldest-case-by-sex}
+# Start with ebola
+# Group by sex
+# Keep rows where age equals max(age, na.rm = TRUE)
+ebola |> 
+  group_by(sex) |> 
+  filter(age == max(age, na.rm = TRUE))
+```
+
+### Exercises: filtering
+
+13. Using `ebola`, find the youngest case in each district. Use `na.rm = TRUE`.
+
+```{r ex13-youngest-by-district}
+# Start with ebola
+# Group by district
+# Keep rows where age equals min(age, na.rm = TRUE)
+```
+
+14. Using `ebola`, find the oldest case in each combination of `status` and `sex`.
+
+```{r ex14-oldest-status-sex}
+# Start with ebola
+# Group by status and sex
+# Keep rows where age equals max(age, na.rm = TRUE)
+```
+
+## Wrap-up
+
+`group_by()` with `summarise()`, `n()`, and `sum()` gives you group-level results. `filter()` on grouped data keeps the highest or lowest row in each group. Remember to `ungroup()` before counting or further steps.
