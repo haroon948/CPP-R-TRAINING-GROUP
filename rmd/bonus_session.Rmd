@@ -1,0 +1,282 @@
+---
+title: "Bonus Session: Putting It All Together"
+author: "Haruna Aremu"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    highlight: kate
+---
+
+## Learning objectives
+
+By the end of this session, you will be able to:
+
+1. Create and use vectors, factors, lists, data frames, and tibbles
+2. Import a CSV file and inspect it with `str()`, `head()`, and `summary()`
+3. Use the pipe to chain several steps together
+4. Select, rename, and filter rows and columns
+5. Create and change variables with `mutate()`
+6. Summarise data by group with `group_by()`, `summarise()`, `count()`, and `n()`
+7. Filter for the highest or lowest value within each group
+8. Reshape a table with `pivot_longer()` and `pivot_wider()`
+9. Put these steps together into one clean analysis, inside an R Markdown file
+
+## How to use this file
+
+Make sure these two files are in the `data` folder of your R project:
+- `ebola_cases.csv`
+- `yaounde_data.csv`
+
+## Packages and data
+
+```{r load-packages, message = FALSE}
+library(tidyverse)
+library(here)
+library(janitor)
+```
+
+```{r load-ebola, message = FALSE}
+# Import ebola_cases.csv from the data folder
+# Use read_csv()
+# Name the dataset ebola
+# Print ebola
+```
+
+```{r load-yaounde, message = FALSE}
+# Import yaounde_data.csv from the data folder
+# Name the dataset yaounde
+# Print yaounde
+```
+
+# Part 1: Building blocks
+
+## Vectors, factors, and lists
+
+```{r build-vectors}
+# Create a vector called districts with these values: "Kenema", "Bo", "Kailahun"
+# Create a vector called ages with these values: 23, 31, 45
+# Use class() on districts and on ages
+```
+
+```{r build-factor}
+# Create a factor called status_f from these values: "confirmed", "suspected", "confirmed"
+# Use levels() on status_f
+# Use table() on status_f
+```
+
+```{r build-list}
+# Create a list called site with three items:
+# name = "Trial site A", ages = ages, and districts = districts
+# Print site$name
+```
+
+## Data frames and tibbles
+
+```{r build-data-frame}
+# Create a data frame called small_df with two columns:
+# district = districts, and age = ages
+# Print small_df
+```
+
+```{r build-tibble}
+# Convert small_df to a tibble called small_tb with as_tibble()
+# Use class() on small_df and on small_tb
+```
+
+### Exercise 1
+
+Use `str()`, `head()`, and `summary()` on `ebola`. Then answer: how many columns does it have, what type is `sex`, and how many ages are missing?
+
+```{r ex1-inspect}
+# Run str() on ebola
+# Run head() on ebola
+# Run summary() on ebola
+```
+
+# Part 2: A complete workflow
+
+This section walks through one full analysis on the Ebola data. Each step builds on the one before. Read each `|>` as "and then".
+
+## Step 1: Tidy the columns
+
+```{r step1-tidy}
+# Start with ebola
+# Remove the unnamed row-number column, called ...1
+# Keep id, age, sex, status, date_of_onset, date_of_sample, and district
+# Save the result as cases
+```
+
+## Step 2: Rename and create variables
+
+```{r step2-mutate}
+# Start with cases
+# Rename age to patient_age, sex to patient_sex, and district to district_name
+# Use mutate() to create is_male = patient_sex equals "M"
+# Use mutate() to create age_whole = as.integer(patient_age)
+# Save the result as cases_clean
+```
+
+## Step 3: Filter the rows
+
+```{r step3-filter}
+# Start with cases_clean
+# Keep rows where status is "confirmed"
+# Drop rows where patient_age is NA
+# Save the result as confirmed_cases
+```
+
+## Step 4: Summarise by group
+
+```{r step4-summarise}
+# Start with confirmed_cases
+# Group by district_name
+# Use summarise() to create n_cases = n(), mean_age = mean(patient_age), and median_age = median(patient_age)
+# Use ungroup() at the end
+# Save the result as district_summary
+# Print district_summary
+```
+
+## Step 5: Reshape the counts
+
+```{r step5-reshape}
+# Start with cases_clean
+# Use count() on district_name and status
+# Use pivot_wider() so each status is a column
+# Set names_from to status, values_from to n, and values_fill to 0
+# Save the result as status_wide
+# Print status_wide
+```
+
+### Exercise 2
+
+Explain in one sentence what each of the six steps does. Write your answers in the chunk below as comments.
+
+```{r ex2-explain}
+# Step 1:
+# Step 2:
+# Step 3:
+# Step 4:
+# Step 5:
+# Step 6:
+```
+
+# Part 3: Practice exercises
+
+These exercises mix the skills from the whole course. Use `ebola` unless the exercise says otherwise.
+
+### Exercise 3: select and rename
+
+Select `id`, `sex`, `age`, and `district` from `ebola`. Rename `sex` to `patient_sex` and `age` to `patient_age`.
+
+```{r ex3-select-rename}
+# Start with ebola
+# Select id, sex, age, and district
+# Rename sex to patient_sex and age to patient_age
+```
+
+### Exercise 4: filter and count
+
+Count the number of confirmed female cases aged 18 or over. Use `filter()`, then `nrow()`.
+
+```{r ex4-filter-count}
+# Start with ebola
+# Keep rows where status is "confirmed", sex is "F", and age is 18 or more
+# Count the rows with nrow()
+```
+
+### Exercise 5: mutate
+
+Create `is_child` in `ebola`, which is TRUE when `age` is less than 18. Then count the TRUE and FALSE values with `tabyl()`.
+
+```{r ex5-is-child}
+# Start with ebola
+# Use mutate() to create is_child = age less than 18
+# Pipe into tabyl(is_child)
+```
+
+### Exercise 6: group and summarise
+
+For each `sex`, calculate the number of cases and the mean age. Use `na.rm = TRUE` for the mean.
+
+```{r ex6-sex-summary}
+# Start with ebola
+# Group by sex
+# Use summarise() to create n_cases = n() and mean_age = mean(age, na.rm = TRUE)
+```
+
+### Exercise 7: count with a condition
+
+For each district in `ebola`, count how many cases are confirmed. Use `sum()` with a condition.
+
+```{r ex7-confirmed-by-district}
+# Start with ebola
+# Group by district
+# Use summarise() to create n_confirmed = sum(status == "confirmed")
+```
+
+### Exercise 8: highest value in each group
+
+Using `ebola`, find the oldest case for each sex. Use `na.rm = TRUE`. Then count how many people share that maximum age in each sex.
+
+```{r ex8-oldest-by-sex}
+# Start with ebola
+# Group by sex
+# Keep rows where age equals max(age, na.rm = TRUE)
+# Ungroup, then count by sex
+```
+
+### Exercise 9: pivot
+
+Count the cases by `sex` and `status`, then pivot the result wide so each `status` is a column. Use `values_fill = 0`.
+
+```{r ex9-pivot}
+# Start with ebola
+# Use count() on sex and status
+# Use pivot_wider() with names_from set to status and values_from set to n
+# Use values_fill = 0
+```
+
+### Exercise 10: Yaounde pipeline
+
+Using `yaounde`, do the following in one pipeline:
+- Keep the respondents aged 18 or over
+- Select `age`, `sex`, `weight_kg`, and `neighborhood`
+- Group by `sex` and `neighborhood`
+- Calculate the mean weight in each group, using `na.rm = TRUE`
+
+```{r ex10-yaounde-pipeline}
+# Start with yaounde
+# Keep rows where age is 18 or more
+# Select age, sex, weight_kg, and neighborhood
+# Group by sex and neighborhood
+# Use summarise() to create mean_weight = mean(weight_kg, na.rm = TRUE)
+```
+
+### Exercise 11: missing values
+
+Count the missing values in `age` for each district in `ebola`.
+
+```{r ex11-missing-age}
+# Start with ebola
+# Group by district
+# Use summarise() to create n_missing_age = sum(is.na(age))
+```
+
+### Exercise 12: challenge
+
+Using `ebola`, create a table with one row per district and columns for the number of confirmed cases, the number of suspected cases, and the mean age of all cases. Use `na.rm = TRUE` for the mean.
+
+```{r ex12-challenge}
+# Start with ebola
+# Group by district and status
+# Use summarise() to create n = n() and mean_age = mean(age, na.rm = TRUE)
+# Pivot wider so each status is a column
+# Use values_fill = 0 for the counts
+```
+
+## Wrap-up
+
+You now have the tools to import, clean, transform, summarise, reshape, and report data in R. Your capstone project is the chance to use them on a dataset of your own. Start with the checklist, and ask for help when one step does not work.
