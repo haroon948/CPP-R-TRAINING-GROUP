@@ -1,0 +1,253 @@
+---
+title: "Session 8: Pivoting Between Wide and Long Data"
+author: "Haruna Aremu"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    highlight: kate
+editor_options: 
+  chunk_output_type: console
+---
+
+## Learning objectives
+
+By the end of this session, you will be able to:
+
+1. Explain what wide and long data formats are, and when each one is useful
+2. Convert wide data to long data with `pivot_longer()`
+3. Convert long data to wide data with `pivot_wider()`
+4. Explain why long data is easier for grouping, summarising, and plotting
+
+## How to use this file
+
+Make sure these two files are in the `data` folder of your R project:
+- `ebola_cases.csv`
+- `yaounde_data.csv`
+
+## Packages and data
+
+```{r load-packages, message = FALSE}
+library(tidyverse)
+library(here)
+library(janitor)
+```
+
+```{r load-ebola, message = FALSE}
+# Import ebola_cases.csv from the data folder
+# Use Import Dataset, then From Text (readr), in the Environment pane
+# Name the dataset ebola
+# Print ebola
+```
+
+# Wide and long data
+
+## What do wide and long mean?
+
+- **Wide format:** each row is an observational unit, and repeated measurements are spread across several columns. Wide data is good for displaying values side by side.
+- **Long format:** each row is one measurement, and the variable names are stored in a column. Long data is best for grouping, summarising, and plotting.
+- **Observational unit:** the primary entity that each row describes, such as a patient, a country, or a district.
+
+## Practice: wide or long?
+
+Here is a mock dataset of average temperatures for three countries in three years:
+
+```{r temperatures}
+# Create a data frame called temperatures with these columns:
+# country: Sweden, Denmark, Norway
+# avgtemp_1994: 1, 2, 3
+# avgtemp_1995: 3, 4, 5
+# avgtemp_1996: 5, 6, 7
+# Print temperatures
+```
+
+### Exercise 1
+
+Is this data in a wide or long format? Create an object called `data_type` and store the word "wide" or "long" in it.
+
+```{r ex1-data-type}
+# Create data_type and store "wide" or "long" in it
+```
+
+## Pivoting wide to long with `pivot_longer()`
+
+`pivot_longer()` turns columns into rows. Its main arguments are:
+
+- `cols`: the columns to pivot
+- `names_to`: the name of the new column that holds the old column names
+- `values_to`: the name of the new column that holds the values
+
+Pivot `temperatures` into a long format:
+
+```{r pivot-longer-temperatures}
+# Start with temperatures
+# Use pivot_longer() on the columns that start with "avgtemp"
+# Set names_to to "year"
+# Set values_to to "avg_temp"
+# Print the result
+
+```
+
+The year is stored as text like "avgtemp.1994". Remove the prefix so only the number is left, using `parse_number()` inside `mutate()`:
+
+```{r clean-year}
+# Start with the long data from the previous step
+# Use mutate() to change year to parse_number(year)
+# Print the result
+```
+
+### Exercise 2
+
+Use `pivot_longer()` to convert the `temperatures` data to long format. Name the columns "country", "year", and "avg_temp". Remove the prefix from the year at the same time.
+
+```{r ex2-temperatures-long}
+# Start with temperatures
+# Use pivot_longer() on the columns that start with "avgtemp"
+# Set names_to to "year" and values_to to "avg_temp"
+# Use mutate() to change year to parse_number(year)
+```
+
+## Building a wide table from the Ebola data
+
+The `ebola` data has one row per case. Count the cases in each district and status. This gives you a long table:
+
+```{r count-district-status}
+# Start with ebola
+# Use count() on district and status
+# Save the result as cases_long
+# Print cases_long
+
+```
+
+Now make a wide table, with one column for each status:
+
+```{r pivot-wider-status}
+# Start with cases_long
+# Use pivot_wider()
+# Set names_from to status
+# Set values_from to n
+```
+
+`names_from` chooses the columns to create, and `values_from` chooses the values to fill them with.
+
+### Exercise 3
+
+Using `ebola`, count the cases by `sex` and `district`, then pivot the result so that each district is a row and each sex is a column. Use `values_fill = 0`.
+
+```{r ex3-sex-district-wide}
+# Start with ebola
+# Use count() on district and sex
+# Use pivot_wider() with names_from set to sex and values_from set to n
+# Use values_fill = 0
+```
+
+## Pivoting wide to long again
+
+Start with the wide table from the previous step, `cases_long` pivoted wide, and convert it back to long format:
+
+```{r pivot-longer-back}
+# Start with the wide table of district and status counts
+# Use pivot_longer() on the status columns, with cols set to confirmed and suspected
+# Set names_to to "status" and values_to to "n"
+ebola |> 
+  count(district, status) |> 
+  pivot_wider(names_from = status,
+              values_from = n,
+              values_fill = 0) |> 
+  pivot_longer(cols = 2:3,
+               names_to = "status",
+               values_to = "n")
+```
+
+### Exercise 4
+
+Using the wide table from Exercise 3, convert it back to a long format with columns named `district`, `sex`, and `n`.
+
+```{r ex4-back-to-long}
+# Start with the wide table from Exercise 3
+# Use pivot_longer() on the sex columns
+# Set names_to to "sex" and values_to to "n"
+```
+
+## Practice with the Yaounde data
+
+### Exercise 5
+
+Save the Yaounde data as `yaounde` by importing `yaounde_data.csv` from the data folder, using Import Dataset in the Environment pane.
+
+```{r ex5-import-yaounde}
+# Import yaounde_data.csv from the data folder
+# Name the dataset yaounde
+```
+
+### Exercise 6
+
+Using `yaounde`, count the respondents by `age_category_3` and `sex`, then pivot the result wide so that each age category is a row and each sex is a column. Use `values_fill = 0`.
+
+```{r ex6-yaounde-wide}
+# Start with yaounde
+# Use count() on age_category_3 and sex
+# Use pivot_wider() with names_from set to sex and values_from set to n
+# Use values_fill = 0
+```
+
+# Why long data is better for analysis
+
+## Grouping and summarising
+
+Long data makes grouped questions easy. Answer this question: for each district, what is the mean age of cases and its standard deviation?
+
+```{r long-summary}
+# Start with ebola
+# Group by district
+# Use summarise() to create mean_age = mean(age, na.rm = TRUE)
+# Use summarise() to create sd_age = sd(age, na.rm = TRUE)
+```
+
+Doing the same thing on a wide table is much harder, because the age values are not in a single column.
+
+## Filtering grouped data
+
+Long data also makes it easy to find the highest value in each group. For each district, find the status with the most cases:
+
+```{r highest-status-district}
+# Start with cases_long
+# Group by district
+# Keep rows where n equals max(n)
+```
+
+### Exercise 7
+
+Using `cases_long`, find the district with the most cases of each status. Group by `status`, then keep the row where `n` is the maximum.
+
+```{r ex7-max-by-status}
+# Start with cases_long
+# Group by status
+# Keep rows where n equals max(n)
+```
+
+## Plotting
+
+Plots need each variable in its own column. Here is a bar chart of cases by district, from the long table:
+
+```{r plot-cases}
+# Start with cases_long
+# Use ggplot() with aes(x = district, y = n, fill = status)
+# Add geom_col(position = "dodge")
+```
+
+### Exercise 8
+
+Using `cases_long`, draw a bar chart of cases by district, filled by status, with a title "Ebola cases by district and status" and axis labels.
+
+```{r ex8-labelled-plot}
+# Start with cases_long
+# Use ggplot() with aes(x = district, y = n, fill = status)
+# Add geom_col(position = "dodge")
+```
+
+# Wrap-up
+
+Wide data is useful for displaying values side by side. Long data is useful for analysis and plotting. `pivot_longer()` converts wide data to long, and `pivot_wider()` converts long data to wide. When you are unsure which format you need, ask what you want to do with the data.
